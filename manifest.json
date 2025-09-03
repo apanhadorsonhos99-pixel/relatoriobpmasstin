@@ -1,0 +1,21 @@
+{
+  "name": "Relatório de Encanador",
+  "short_name": "Relatórios",
+  "description": "Aplicativo para geração de relatórios diários de manutenção de encanador.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#4A90E2",
+  "icons": [
+    {
+      "src": "https://placehold.co/192x192/4A90E2/FFFFFF?text=RE",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://placehold.co/512x512/4A90E2/FFFFFF?text=RE",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

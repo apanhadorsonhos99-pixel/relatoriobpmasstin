@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório Diário - Encanador</title>
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <!-- Theme Color for PWA -->
+    <meta name="theme-color" content="#4A90E2">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        #notification-modal { transition: opacity 0.3s ease; }
+        @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print { display: none; }
+            .printable-area { box-shadow: none; border: none; margin: 0; padding: 0; }
+            #saved-reports-section { display: none; }
+            input, textarea, select { border: 1px solid #ccc !important; }
+            input[readonly] { background-color: #f0f0f0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <div id="printable-area" class="bg-white rounded-xl shadow-lg p-6 sm:p-8 printable-area">
+            <!-- Cabeçalho -->
+            <header class="border-b-2 border-gray-200 pb-4 mb-6 text-center">
+                <h1 class="text-2xl sm:text-3xl font-bold text-blue-700">Relatório Diário de Manutenção</h1>
+                <h2 class="text-lg sm:text-xl font-semibold text-gray-600">Encanador</h2>
+            </header>
+
+            <!-- Data e Hora -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-gray-50 p-3 rounded-lg mb-6 items-end">
+                <div>
+                    <label for="current-date" class="block text-sm font-medium text-gray-600">Data</label>
+                    <input type="text" id="current-date" name="current-date" readonly class="mt-1 w-full bg-gray-200 border-gray-300 rounded-md shadow-sm py-2 px-3 cursor-not-allowed">
+                </div>
+                <div>
+                    <label for="hora-inicio" class="block text-sm font-medium text-gray-600">Hora Início</label>
+                    <input type="time" id="hora-inicio" name="hora-inicio" class="mt-1 w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="hora-termino" class="block text-sm font-medium text-gray-600">Hora Término</label>
+                    <input type="time" id="hora-termino" name="hora-termino" class="mt-1 w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+
+            <!-- Formulário do Relatório -->
+            <form id="report-form" class="space-y-6">
+                <!-- ID oculto para edição -->
+                <input type="hidden" id="report-id">
+                
+                <!-- Seção de Localização -->
+                <fieldset class="border border-gray-300 rounded-lg p-4">
+                    <legend class="text-lg font-semibold px-2 text-gray-700">Localização</legend>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
+                        <!-- Torre -->
+                        <div>
+                            <label for="torre" class="block text-sm font-medium text-gray-600 mb-1">Torre</label>
+                            <select id="torre" name="torre" class="w-full bg-white border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Selecione a Torre</option>
+                                <option value="Torre 1">Torre 1</option>
+                                <option value="Torre 2">Torre 2</option>
+                                <option value="Torre 3">Torre 3</option>
+                                <option value="Torre 4">Torre 4</option>
+                                <option value="Torre 5">Torre 5</option>
+                                <option value="Torre 6">Torre 6</option>
+                                <option value="Torre 7">Torre 7</option>
+                            </select>
+                        </div>
+                        <!-- Andar -->
+                        <div>
+                            <label for="andar" class="block text-sm font-medium text-gray-600 mb-1">Andar</label>
+                            <select id="andar" name="andar" class="w-full bg-white border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Selecione o Andar</option>
+                                <optgroup label="Garagem">
+                                    <option value="G5">G5</option>
+                                    <option value="G4">G4</option>
+                                    <option value="G3">G3</option>
+                                    <option value="G2">G2</option>
+                                    <option value="G1">G1</option>
+                                </optgroup>
+                                <optgroup label="Subsolo">
+                                    <option value="5º SS">5º SS</option>
+                                    <option value="4º SS">4º SS</option>
+                                    <option value="3º SS">3º SS</option>
+                                    <option value="2º SS">2º SS</option>
+                                    <option value="1º SS">1º SS</option>
+                                </optgroup>
+                                <optgroup label="Andares">
+                                    <option value="Térreo">Térreo</option>
+                                    <option value="1º andar">1º andar</option>
+                                    <option value="2º andar">2º andar</option>
+                                    <option value="3º andar">3º andar</option>
+                                    <option value="4º andar">4º andar</option>
+                                    <option value="5º andar">5º andar</option>
+                                    <option value="6º andar">6º andar</option>
+                                    <option value="7º andar">7º andar</option>
+                                    <option value="8º andar">8º andar</option>
+                                    <option value="9º andar">9º andar</option>
+                                    <option value="10º andar">10º andar</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <!-- Setor -->
+                        <div>
+                            <label for="setor" class="block text-sm font-medium text-gray-600 mb-1">Setor</label>
+                            <input type="text" id="setor" name="setor" placeholder="Ex: Apartamento 101" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- Seção de Trabalho -->
+                <fieldset class="border border-gray-300 rounded-lg p-4">
+                    <legend class="text-lg font-semibold px-2 text-gray-700">Detalhes do Serviço</legend>
+                    <div class="mt-2">
+                        <label for="trabalho-executado" class="block text-sm font-medium text-gray-600 mb-1">Trabalho Executado</label>
+                        <select id="trabalho-executado" name="trabalho-executado" class="w-full bg-white border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Selecione o tipo de trabalho</option>
+                            <option value="VAZAMENTO">VAZAMENTO</option>
+                            <option value="DESENTUPIMENTO">DESENTUPIMENTO</option>
+                            <option value="TROCA FILTRO TMO">TROCA FILTRO TMO</option>
+                            <option value="FALTA DE ÁGUA">FALTA DE ÁGUA</option>
+                            <option value="ADEQUAÇÃO">ADEQUAÇÃO</option>
+                            <option value="TROCA FILTRO HEMODIÁLISE">TROCA FILTRO HEMODIÁLISE</option>
+                            <option value="VASO SOLTO">VASO SOLTO</option>
+                            <option value="REGULAGEM DE TEMPERADURA">REGULAGEM DE TEMPERADURA</option>
+                            <option value="DRENAGEM">DRENAGEM</option>
+                            <option value="TROCA DE CILINDRO">TROCA DE CILINDRO</option>
+                            <option value="LOCALIZAR REGISTRO DO ANDAR">LOCALIZAR REGISTRO DO ANDAR</option>
+                            <option value="TROCA REGISTRO GAVETA">TROCA REGISTRO GAVETA</option>
+                            <option value="TROCA REGISTRO PRESSÃO">TROCA REGISTRO PRESSÃO</option>
+                            <option value="REMOÇÃO/INSTALAÇÃO DE VASO">REMOÇÃO/INSTALAÇÃO DE VASO</option>
+                            <option value="REMOÇÃO/INSTALAÇÃO LAVATÓRIO">REMOÇÃO/INSTALAÇÃO LAVATÓRIO</option>
+                            <option value="TROCA SIFÃO">TROCA SIFÃO</option>
+                            <option value="TROCA FLEXÍVEL">TROCA FLEXÍVEL</option>
+                            <option value="TROCA TORNEIRA">TROCA TORNEIRA</option>
+                            <option value="TROCA VÁLVULA LAVATÓRIO">TROCA VÁLVULA LAVATÓRIO</option>
+                            <option value="APLICAÇÃO DE REJUNTE">APLICAÇÃO DE REJUNTE</option>
+                            <option value="MANUTENÇÃO DESCARGA">MANUTENÇÃO DESCARGA</option>
+                            <option value="OUTROS">OUTROS</option>
+                        </select>
+                    </div>
+                </fieldset>
+
+                <!-- Seção de Materiais -->
+                <fieldset class="border border-gray-300 rounded-lg p-4">
+                    <legend class="text-lg font-semibold px-2 text-gray-700">Materiais</legend>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
+                        <div class="md:col-span-1">
+                            <label for="material-solicitado" class="block text-sm font-medium text-gray-600 mb-1">Material Solicitado</label>
+                            <textarea id="material-solicitado" name="material-solicitado" rows="4" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                        </div>
+                        <div class="md:col-span-1">
+                            <label for="material-usado" class="block text-sm font-medium text-gray-600 mb-1">Material Usado</label>
+                            <textarea id="material-usado" name="material-usado" rows="4" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                        </div>
+                        <div class="md:col-span-1">
+                            <label for="material-nao-fornecido" class="block text-sm font-medium text-gray-600 mb-1">Material Não Fornecido</label>
+                            <textarea id="material-nao-fornecido" name="material-nao-fornecido" rows="4" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- Seção de Observação -->
+                <fieldset class="border border-gray-300 rounded-lg p-4">
+                    <legend class="text-lg font-semibold px-2 text-gray-700 flex items-center justify-between w-full">
+                        <span>Observação</span>
+                        <button type="button" id="generate-observation-btn" class="text-sm bg-blue-100 text-blue-700 hover:bg-blue-200 font-semibold py-1 px-3 rounded-full flex items-center gap-1 transition-all duration-300 transform hover:scale-105">
+                            <span id="gemini-btn-text">✨ Gerar com IA</span>
+                            <svg id="gemini-btn-loader" class="animate-spin h-4 w-4 text-blue-700 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </button>
+                    </legend>
+                    <div class="mt-2">
+                        <textarea id="observacao" name="observacao" rows="4" placeholder="Adicione qualquer observação relevante aqui ou clique em 'Gerar com IA'..." class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    </div>
+                </fieldset>
+
+                <!-- Seção de Finalização -->
+                <div class="pt-4">
+                    <div>
+                        <label for="executante" class="block text-sm font-medium text-gray-600 mb-1">Nome do Executante</label>
+                        <input type="text" id="executante" name="executante" placeholder="Digite o nome aqui" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+            </form>
+            
+            <!-- Rodapé -->
+            <footer class="text-center text-xs text-gray-500 mt-8 pt-4 border-t">
+                TODOS OS DIREITOS RESERVADOS E USO AUTORIZADO POR ARMANDO MIRANDA ENGº, COMP.
+            </footer>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="mt-8 flex flex-wrap justify-center gap-4 no-print">
+            <button id="save-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                Salvar Relatório
+            </button>
+            <button id="new-report-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                Novo Relatório (Limpar)
+            </button>
+             <button id="pdf-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                Gerar PDF
+            </button>
+            <button id="copy-all-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                Copiar Plantão
+            </button>
+        </div>
+        
+        <!-- Seção de Relatórios Salvos -->
+        <div id="saved-reports-section" class="mt-12 no-print">
+            <h3 class="text-xl font-bold text-center text-gray-700 mb-4">Relatórios Salvos</h3>
+            <div id="saved-reports-list" class="bg-white rounded-xl shadow-lg p-4 sm:p-6 space-y-3">
+                <!-- Relatórios salvos serão inseridos aqui -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Notificação -->
+    <div id="notification-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden opacity-0 no-print">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full text-center">
+            <p id="modal-message" class="text-gray-700 mb-4"></p>
+            <div id="modal-buttons" class="flex justify-center gap-4">
+                 <!-- Botões do modal serão inseridos aqui -->
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Registro do Service Worker para PWA ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registrado com sucesso no escopo:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Falha no registro do ServiceWorker:', error);
+                    });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('report-form');
+            const saveBtn = document.getElementById('save-btn');
+            const newReportBtn = document.getElementById('new-report-btn');
+            const pdfBtn = document.getElementById('pdf-btn');
+            const copyAllBtn = document.getElementById('copy-all-btn');
+            const savedReportsList = document.getElementById('saved-reports-list');
+            const reportIdField = document.getElementById('report-id');
+            const generateObservationBtn = document.getElementById('generate-observation-btn');
+            const geminiBtnText = document.getElementById('gemini-btn-text');
+            const geminiBtnLoader = document.getElementById('gemini-btn-loader');
+            const notificationModal = document.getElementById('notification-modal');
+            const modalMessage = document.getElementById('modal-message');
+            const modalButtons = document.getElementById('modal-buttons');
+
+            const formFields = ['current-date', 'hora-inicio', 'hora-termino', 'torre', 'andar', 'setor', 'trabalho-executado', 'material-solicitado', 'material-usado', 'material-nao-fornecido', 'observacao', 'executante'];
+
+            // --- Funções do Modal ---
+            const showModal = (message, buttons = [{ text: 'OK', class: 'bg-blue-500 hover:bg-blue-600', action: hideModal }]) => {
+                modalMessage.textContent = message;
+                modalButtons.innerHTML = '';
+                buttons.forEach(btnInfo => {
+                    const button = document.createElement('button');
+                    button.textContent = btnInfo.text;
+                    button.className = `text-white font-bold py-2 px-4 rounded-lg ${btnInfo.class}`;
+                    button.onclick = btnInfo.action;
+                    modalButtons.appendChild(button);
+                });
+                notificationModal.classList.remove('hidden');
+                setTimeout(() => notificationModal.classList.remove('opacity-0'), 10);
+            };
+
+            const hideModal = () => {
+                notificationModal.classList.add('opacity-0');
+                setTimeout(() => notificationModal.classList.add('hidden'), 300);
+            };
+
+            // --- Lógica do Gemini API ---
+            const callGeminiAPI = async (prompt, maxRetries = 3) => {
+                // Verifica se está online antes de chamar a API
+                if (!navigator.onLine) {
+                    showModal('Você está offline. A geração de observação por IA não está disponível.');
+                    return null;
+                }
+
+                geminiBtnText.textContent = 'Gerando...';
+                geminiBtnLoader.classList.remove('hidden');
+                generateObservationBtn.disabled = true;
+
+                const apiKey = ""; // A chave será fornecida pelo ambiente de execução
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = { contents: chatHistory };
+
+                for (let i = 0; i < maxRetries; i++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+
+                        const result = await response.json();
+                        
+                        if (result.candidates && result.candidates.length > 0 &&
+                            result.candidates[0].content && result.candidates[0].content.parts &&
+                            result.candidates[0].content.parts.length > 0) {
+                            return result.candidates[0].content.parts[0].text;
+                        } else {
+                            throw new Error('Resposta da API inválida ou vazia.');
+                        }
+                    } catch (error) {
+                        console.error(`Tentativa ${i + 1} falhou:`, error);
+                        if (i === maxRetries - 1) {
+                            throw error; // Lança o erro na última tentativa
+                        }
+                        await new Promise(res => setTimeout(res, Math.pow(2, i) * 1000));
+                    }
+                }
+            };
+
+            generateObservationBtn.addEventListener('click', async () => {
+                const trabalho = document.getElementById('trabalho-executado').value;
+                const material = document.getElementById('material-usado').value;
+                const torre = document.getElementById('torre').value;
+                const andar = document.getElementById('andar').value;
+                const setor = document.getElementById('setor').value;
+
+                if (!trabalho) {
+                    showModal('Por favor, selecione o "Trabalho Executado" primeiro.');
+                    return;
+                }
+
+                const prompt = `
+                    Aja como um encanador profissional e experiente.
+                    Escreva uma observação técnica e clara para um relatório de manutenção com base nas seguintes informações.
+                    Seja conciso e direto. Não adicione saudações ou despedidas.
+                    
+                    - Local: ${torre}, ${andar}, ${setor}.
+                    - Trabalho Executado: ${trabalho}.
+                    - Material Utilizado: ${material || 'Nenhum material informado'}.
+                    
+                    Exemplo de resposta: "Realizado serviço de desentupimento no ralo do banheiro do apartamento 101. Utilizado equipamento vira-vira para desobstrução. Sistema normalizado e sem vazamentos."
+                `;
+
+                try {
+                    const observationText = await callGeminiAPI(prompt);
+                    if(observationText) {
+                       document.getElementById('observacao').value = observationText.trim();
+                    }
+                } catch (error) {
+                    console.error('Erro ao chamar a API Gemini:', error);
+                    showModal('Não foi possível gerar a observação. Verifique sua conexão ou tente novamente mais tarde.');
+                } finally {
+                    geminiBtnText.textContent = '✨ Gerar com IA';
+                    geminiBtnLoader.classList.add('hidden');
+                    generateObservationBtn.disabled = false;
+                }
+            });
+
+
+            // --- Lógica do Formulário ---
+            const pad = (num) => num < 10 ? '0' + num : num;
+
+            const initNewReport = () => {
+                form.reset();
+                reportIdField.value = '';
+                const now = new Date();
+                document.getElementById('current-date').value = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+                document.getElementById('hora-inicio').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+                document.getElementById('hora-termino').value = '';
+                window.scrollTo(0, 0);
+            };
+
+            const loadReports = () => {
+                const reports = JSON.parse(localStorage.getItem('reports')) || [];
+                savedReportsList.innerHTML = '';
+                if (reports.length === 0) {
+                    savedReportsList.innerHTML = '<p class="text-center text-gray-500">Nenhum relatório salvo.</p>';
+                } else {
+                    reports.forEach(report => {
+                        const reportEl = document.createElement('div');
+                        reportEl.className = 'flex flex-wrap justify-between items-center bg-gray-50 p-3 rounded-lg border gap-2';
+                        reportEl.innerHTML = `
+                            <div class="flex-grow">
+                                <span class="font-semibold">${report['current-date']} (${report['hora-inicio'] || '--:--'} - ${report['hora-termino'] || '--:--'})</span>
+                                <span class="text-gray-600 ml-2 block sm:inline">${report.torre || ''} / ${report.andar || ''} - ${report['trabalho-executado'] || ''}</span>
+                            </div>
+                            <div class="flex-shrink-0">
+                                <button class="view-btn text-blue-500 hover:underline mr-3" data-id="${report.id}">Visualizar</button>
+                                <button class="delete-btn text-red-500 hover:underline" data-id="${report.id}">Excluir</button>
+                            </div>
+                        `;
+                        savedReportsList.appendChild(reportEl);
+                    });
+                }
+            };
+            
+            saveBtn.addEventListener('click', () => {
+                let reports = JSON.parse(localStorage.getItem('reports')) || [];
+                const id = reportIdField.value;
+                
+                const reportData = {};
+                formFields.forEach(field => {
+                    reportData[field] = document.getElementById(field).value;
+                });
+
+                if (id) {
+                    const reportIndex = reports.findIndex(r => r.id == id);
+                    if (reportIndex > -1) {
+                        reports[reportIndex] = { ...reports[reportIndex], ...reportData };
+                    }
+                } else {
+                    reportData.id = Date.now();
+                    reports.push(reportData);
+                }
+                
+                localStorage.setItem('reports', JSON.stringify(reports));
+                loadReports();
+                showModal('Relatório salvo com sucesso!');
+                initNewReport();
+            });
+
+            newReportBtn.addEventListener('click', initNewReport);
+
+            savedReportsList.addEventListener('click', (e) => {
+                const reports = JSON.parse(localStorage.getItem('reports')) || [];
+                const id = e.target.dataset.id;
+
+                if (e.target.classList.contains('view-btn')) {
+                    const reportToView = reports.find(r => r.id == id);
+                    if (reportToView) {
+                        formFields.forEach(field => {
+                            document.getElementById(field).value = reportToView[field] || '';
+                        });
+                        reportIdField.value = reportToView.id;
+                        window.scrollTo(0, 0);
+                    }
+                }
+
+                if (e.target.classList.contains('delete-btn')) {
+                    const confirmDelete = () => {
+                        const updatedReports = reports.filter(r => r.id != id);
+                        localStorage.setItem('reports', JSON.stringify(updatedReports));
+                        loadReports();
+                        if (reportIdField.value == id) {
+                            initNewReport();
+                        }
+                        hideModal();
+                    };
+
+                    showModal('Tem certeza que deseja excluir este relatório?', [
+                        { text: 'Cancelar', class: 'bg-gray-500 hover:bg-gray-600', action: hideModal },
+                        { text: 'Excluir', class: 'bg-red-500 hover:bg-red-600', action: confirmDelete }
+                    ]);
+                }
+            });
+            
+            const generatePdf = () => {
+                const { jsPDF } = window.jspdf;
+                const reportElement = document.getElementById('printable-area');
+                const reportDate = document.getElementById('current-date').value.replace(/\//g, '-');
+                const filename = `relatorio-encanador-${reportDate || 'sem-data'}.pdf`;
+
+                const elementsToConvert = reportElement.querySelectorAll('input, select, textarea');
+                elementsToConvert.forEach(el => {
+                    if (el.type === 'hidden' || el.style.display === 'none') return;
+                    const valueSpan = document.createElement('div');
+                    valueSpan.classList.add('pdf-value-span');
+                    let value = (el.tagName.toLowerCase() === 'select') 
+                        ? (el.selectedIndex > -1 ? el.options[el.selectedIndex].text : ' ') 
+                        : (el.value || ' ');
+                    valueSpan.style.cssText = `border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem 0.75rem; width: ${el.offsetWidth}px; min-height: ${el.offsetHeight}px; display: inline-block; vertical-align: top; word-wrap: break-word; background-color: #fff; color: #111827; font-size: 0.875rem;`;
+                    valueSpan.innerHTML = value.replace(/\n/g, '<br>');
+                    el.style.display = 'none';
+                    el.parentNode.insertBefore(valueSpan, el);
+                });
+
+                const options = {
+                    scale: 2, useCORS: true, width: reportElement.scrollWidth,
+                    height: reportElement.scrollHeight, windowWidth: reportElement.scrollWidth,
+                    windowHeight: reportElement.scrollHeight
+                };
+
+                html2canvas(reportElement, options).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    const canvasWidth = canvas.width;
+                    const canvasHeight = canvas.height;
+                    const ratio = canvasWidth / canvasHeight;
+                    const imgHeight = pdfWidth / ratio;
+                    let heightLeft = imgHeight;
+                    let position = 0;
+                    pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+                    heightLeft -= pdfHeight;
+                    while (heightLeft > 0) {
+                        position = -heightLeft;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+                        heightLeft -= pdfHeight;
+                    }
+                    pdf.save(filename);
+                }).catch(err => {
+                    console.error("Erro ao gerar PDF:", err);
+                    showModal("Ocorreu um erro ao gerar o PDF. Tente novamente.");
+                }).finally(() => {
+                    reportElement.querySelectorAll('.pdf-value-span').forEach(span => span.remove());
+                    elementsToConvert.forEach(el => { el.style.display = ''; });
+                });
+            };
+
+            // --- Lógica para Copiar Plantão ---
+            const copyAllReports = () => {
+                const reports = JSON.parse(localStorage.getItem('reports')) || [];
+                if (reports.length === 0) {
+                    showModal('Nenhum relatório salvo para copiar.');
+                    return;
+                }
+
+                let fullReportText = `RELATÓRIO DE PLANTÃO - ${new Date().toLocaleDateString('pt-BR')}\n\n`;
+
+                reports.forEach((report, index) => {
+                    fullReportText += `--- RELATÓRIO ${index + 1} ---\n`;
+                    fullReportText += `Data: ${report['current-date'] || 'N/A'}\n`;
+                    fullReportText += `Horário: ${report['hora-inicio'] || 'N/A'} às ${report['hora-termino'] || 'N/A'}\n`;
+                    fullReportText += `Local: ${report['torre'] || 'N/A'}, ${report['andar'] || 'N/A'}, ${report['setor'] || 'N/A'}\n`;
+                    fullReportText += `Trabalho Executado: ${report['trabalho-executado'] || 'N/A'}\n`;
+                    if (report['material-usado']) fullReportText += `Material Usado: ${report['material-usado']}\n`;
+                    if (report['observacao']) fullReportText += `Observação: ${report['observacao']}\n`;
+                    fullReportText += `Executante: ${report['executante'] || 'N/A'}\n\n`;
+                });
+
+                const textArea = document.createElement('textarea');
+                textArea.value = fullReportText;
+                textArea.style.position = 'fixed';
+                textArea.style.top = '-9999px';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showModal('Relatórios do plantão copiados para a área de transferência!');
+                } catch (err) {
+                    showModal('Erro ao tentar copiar os relatórios.');
+                    console.error('Erro ao copiar:', err);
+                }
+                document.body.removeChild(textArea);
+            };
+
+            pdfBtn.addEventListener('click', generatePdf);
+            copyAllBtn.addEventListener('click', copyAllReports);
+
+            // Inicialização
+            initNewReport();
+            loadReports();
+        });
+    </script>
+
+</body>
+</html>
